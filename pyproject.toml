@@ -25,5 +25,6 @@ common_models = [
     "migrations/**/*",
     "session_ui_assets/**/*",
     "forms_ui_assets/**/*",
+    "assistant_assets/**/*",
     "static_assets/**/*",
 ]

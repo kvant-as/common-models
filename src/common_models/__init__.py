@@ -13,7 +13,7 @@ from .models import (
     DirUnit, DirProduct, Sections, News,
 
     Notification, PlanApprovalPath, PlanColumnConfig, PlanExecutor, Plan,
-    PlanTicket, Unit, Direction, Event, Indicator, IndicatorUsage,
+    PlanTicket, Direction, Event, Indicator, IndicatorUsage,
     StatPlan, StatPlanValue, ChatMessage, Chat,
     Role, user_roles, Department,
 )
@@ -34,7 +34,7 @@ __all__ = [
     'DirUnit', 'DirProduct', 'Sections', 'News',
 
     'Notification', 'PlanApprovalPath', 'PlanColumnConfig', 'PlanExecutor', 'Plan',
-    'PlanTicket', 'Unit', 'Direction', 'Event', 'Indicator', 'IndicatorUsage',
+    'PlanTicket', 'Direction', 'Event', 'Indicator', 'IndicatorUsage',
     'StatPlan', 'StatPlanValue', 'ChatMessage', 'Chat',
     'Role', 'user_roles', 'Department',
 

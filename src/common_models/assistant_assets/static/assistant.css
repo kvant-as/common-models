@@ -1,0 +1,688 @@
+/* Виртуальный помощник (common_models.assistant).
+   Цвета задаются переменными — приложение переопределяет их у себя,
+   например :root { --cma-accent: #00798f; } и отдельно для тёмной темы. */
+:root {
+  --cma-accent: #00798f;
+  --cma-accent-strong: #005564;
+  --cma-on-accent: #ffffff;
+  --cma-emphasis: var(--cma-accent-strong); /* жирный текст в сообщениях */
+  --cma-link: var(--cma-accent);
+  --cma-surface: #ffffff;
+  --cma-surface-alt: #f5f7f9;
+  --cma-text: #1a1d21;
+  --cma-muted: #6b7480;
+  --cma-border: #dfe3e8;
+  --cma-bubble-user: #e3f1f4;
+  --cma-bubble-bot: #ffffff;
+  --cma-bubble-user-border: color-mix(in srgb, var(--cma-accent) 28%, var(--cma-bubble-user));
+  --cma-danger: #c72333;
+  --cma-online: #22c55e;
+  --cma-peek-from: #14a3b8;          /* градиент пузыря нового сообщения */
+  --cma-peek-to: #005f70;
+  --cma-shadow: 0 18px 48px -12px rgba(15, 23, 42, 0.32), 0 4px 12px -4px rgba(15, 23, 42, 0.16);
+  --cma-radius: 16px;
+  --cma-z: 1000;
+}
+
+.cma,
+.cma * {
+  box-sizing: border-box;
+}
+
+/* ---- кнопка-лаунчер ---- */
+.cma-launcher {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: var(--cma-z);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--cma-accent);
+  color: var(--cma-on-accent);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2), 0 10px 26px -6px rgba(15, 23, 42, 0.4);
+  cursor: pointer;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+  animation: cma-pop 0.3s ease-out backwards;
+}
+.cma-launcher[hidden] { display: none; }
+.cma-launcher svg { width: 25px; height: 25px; }
+.cma-launcher:hover { background: var(--cma-accent-strong); transform: translateY(-2px); }
+.cma-launcher:active { transform: none; }
+.cma-launcher:focus-visible { outline: 3px solid var(--cma-accent); outline-offset: 3px; }
+.cma-launcher-dot {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cma-online);
+  box-shadow: 0 0 0 2px var(--cma-accent);
+}
+
+/* ---- пузырь с новым сообщением над свёрнутой кнопкой ---- */
+/* над кнопкой, по её правому краю */
+.cma-peek {
+  position: fixed;
+  right: 30px;
+  bottom: 84px;
+  z-index: var(--cma-z);
+  max-width: min(300px, calc(100vw - 48px));
+  filter: drop-shadow(0 8px 18px rgba(15, 23, 42, 0.28));
+  transform-origin: 100% 100%;
+}
+.cma-peek[hidden] { display: none; }
+.cma-peek.is-shown { animation: cma-peek-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+
+.cma-peek-body {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 8px 12px 7px 13px;
+  border: none;
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--cma-peek-from), var(--cma-peek-to));
+  color: var(--cma-on-accent);
+  font: inherit;
+  font-size: 14.5px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+.cma-peek-body:focus-visible { outline: 3px solid var(--cma-accent); outline-offset: 3px; }
+.cma-peek-title {
+  display: block;
+  overflow: hidden;
+  margin-bottom: 2px;
+  font-size: 12.5px;
+  font-weight: 600;
+  opacity: 0.85;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cma-peek-text {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.cma-peek-time {
+  display: block;
+  margin-top: 1px;
+  font-size: 11px;
+  text-align: right;
+  opacity: 0.75;
+}
+/* хвостик пузыря — вниз, остриём на центр кнопки (пузырь стоит над ней) */
+.cma-peek-body::after {
+  content: "";
+  position: absolute;
+  right: 18px;   /* кнопка шире пузыря на 18px справа: остриё — над её центром */
+  bottom: -9px;
+  width: 14px;
+  height: 10px;
+  background: var(--cma-peek-to);
+  -webkit-mask: radial-gradient(14px 10px at 0 100%, transparent 96%, #000 100%);
+          mask: radial-gradient(14px 10px at 0 100%, transparent 96%, #000 100%);
+}
+.cma-peek-close {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--cma-border);
+  border-radius: 50%;
+  background: var(--cma-surface);
+  color: var(--cma-muted);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.cma-peek-close svg { width: 13px; height: 13px; }
+.cma-peek:hover .cma-peek-close,
+.cma-peek-close:focus-visible { opacity: 1; }
+@media (hover: none) { .cma-peek-close { opacity: 1; } }
+
+@keyframes cma-peek-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.6); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ---- окно ---- */
+.cma {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: var(--cma-z);
+  display: flex;
+  flex-direction: column;
+  width: 380px;
+  height: min(560px, calc(100vh - 40px));
+  overflow: hidden;
+  border: 1px solid var(--cma-border);
+  border-radius: var(--cma-radius);
+  background: var(--cma-surface);
+  color: var(--cma-text);
+  box-shadow: var(--cma-shadow);
+  font-size: 14px;
+  line-height: 1.5;
+  opacity: 0;
+  transform: translateY(16px) scale(0.98);
+  transform-origin: bottom right;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.cma[hidden] { display: none; }
+.cma.is-open { opacity: 1; transform: none; }
+/* Развёрнутое окно: на компьютере — крупнее, но с отступом от краёв */
+.cma.is-expanded {
+  width: min(760px, calc(100vw - 40px));
+  height: calc(100vh - 40px);
+}
+.cma-expand .cma-ico-collapse,
+.cma.is-expanded .cma-expand .cma-ico-expand { display: none; }
+.cma.is-expanded .cma-expand .cma-ico-collapse { display: block; }
+
+.cma-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 12px 14px 18px;
+  background: var(--cma-accent);
+  color: var(--cma-on-accent);
+}
+.cma-head-text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.cma-title { overflow: hidden; font-size: 16px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.cma-head .cma-icon-btn[hidden] { display: none; }
+.cma-head .cma-icon-btn + .cma-icon-btn { margin-left: -6px; }
+.cma-status { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; opacity: 0.9; }
+.cma-status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--cma-online); }
+
+.cma-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.cma-icon-btn svg { width: 20px; height: 20px; }
+.cma-icon-btn:hover { background: rgba(255, 255, 255, 0.16); }
+.cma-icon-btn:focus-visible { outline: 2px solid var(--cma-on-accent); outline-offset: 1px; }
+
+.cma-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  background: var(--cma-surface-alt);
+  scroll-behavior: smooth;
+}
+.cma-page[hidden] { display: none; }
+
+/* ---- сообщения ---- */
+.cma-list { display: flex; flex-direction: column; gap: 10px; }
+.cma-msg { display: flex; max-width: 85%; }
+.cma-page > .cma-msg { margin-bottom: 12px; }
+.cma-msg--user { margin-left: auto; }
+.cma-msg--bot { animation: cma-in 0.25s ease; }
+
+.cma-bubble {
+  padding: 10px 12px;
+  border: 1px solid var(--cma-border);
+  border-radius: 14px;
+  background: var(--cma-bubble-bot);
+  overflow-wrap: anywhere;
+}
+.cma-msg--bot .cma-bubble { border-bottom-left-radius: 4px; }
+.cma-msg--user .cma-bubble {
+  border-color: var(--cma-bubble-user-border);
+  border-bottom-right-radius: 4px;
+  background: var(--cma-bubble-user);
+}
+/* разделитель даты в переписке */
+.cma-day {
+  display: flex;
+  justify-content: center;
+  margin: 6px 0 2px;
+}
+.cma-day span {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cma-text) 8%, var(--cma-surface-alt));
+  color: var(--cma-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.cma-bubble a { color: var(--cma-link); }
+.cma-bubble strong { color: var(--cma-emphasis); font-weight: 600; }
+.cma-text { white-space: pre-wrap; }
+.cma-time { margin-top: 4px; font-size: 11px; color: var(--cma-muted); text-align: right; }
+.cma-msg--draft { opacity: 0.65; }
+.cma-msg--notice .cma-bubble {
+  border-color: color-mix(in srgb, var(--cma-danger) 35%, transparent);
+  background: color-mix(in srgb, var(--cma-danger) 7%, var(--cma-surface));
+  color: var(--cma-text);
+}
+
+.cma-msg[hidden] { display: none; }
+.cma-help-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  color: var(--cma-link);
+  font-weight: 500;
+  text-decoration: none;
+}
+.cma-help-link[hidden] { display: none; }
+.cma-help-link svg { width: 15px; height: 15px; transition: transform 0.15s ease; }
+.cma-help-link:hover { text-decoration: underline; }
+.cma-help-link:hover svg { transform: translateX(2px); }
+
+.cma-hints { margin: 6px 0 0; padding-left: 18px; }
+.cma-hints li { margin: 2px 0; }
+
+/* ---- выбор темы ---- */
+.cma-topics { display: flex; flex-direction: column; gap: 8px; }
+.cma-topic {
+  width: 100%;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 10px;
+  background: var(--cma-accent);
+  color: var(--cma-on-accent);
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+.cma-topic:hover:not(:disabled) {
+  background: var(--cma-accent-strong);
+  transform: translateY(-1px);
+}
+.cma-topic:active:not(:disabled) { transform: none; }
+.cma-topic:focus-visible { outline: 2px solid var(--cma-accent); outline-offset: 2px; }
+.cma-topic:disabled {
+  background: var(--cma-border);
+  color: var(--cma-muted);
+  cursor: not-allowed;
+}
+
+/* ---- список чатов ---- */
+.cma-chats-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.cma-chats-head { gap: 12px; }
+.cma-chats-title { font-weight: 600; white-space: nowrap; }
+.cma-chats-count { font-size: 12.5px; color: var(--cma-muted); white-space: nowrap; }
+.cma-chats {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.cma-chat {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--cma-border);
+  border-radius: 12px;
+  background: var(--cma-surface);
+  transition: border-color 0.15s ease;
+}
+.cma-chat:hover { border-color: var(--cma-accent); }
+.cma-chat.has-unread { border-color: var(--cma-accent); }
+.cma-chat-open {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 4px 10px 12px;
+  border: none;
+  border-radius: 12px 0 0 12px;
+  background: none;
+  color: var(--cma-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cma-chat-open:focus-visible { outline: 2px solid var(--cma-accent); outline-offset: -2px; }
+.cma-chat-top, .cma-chat-bottom { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cma-chat-title {
+  flex: 1;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cma-chat-time { flex-shrink: 0; font-size: 11.5px; color: var(--cma-muted); }
+.cma-chat-topic {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--cma-link);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cma-chat-open:only-child { padding-right: 12px; border-radius: 12px; }
+.cma-chat-preview {
+  flex: 1;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--cma-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cma-chat.has-unread .cma-chat-preview { color: var(--cma-text); font-weight: 500; }
+.cma-badge {
+  flex-shrink: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--cma-accent);
+  color: var(--cma-on-accent);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+}
+.cma-chat-del {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  border: none;
+  border-radius: 0 12px 12px 0;
+  background: none;
+  color: var(--cma-muted);
+  cursor: pointer;
+}
+.cma-chat-del svg { width: 18px; height: 18px; }
+.cma-chat-del:hover { color: var(--cma-danger); }
+.cma-chat-del:focus-visible { outline: 2px solid var(--cma-danger); outline-offset: -2px; }
+
+.cma-new {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+}
+.cma-new svg { width: 18px; height: 18px; }
+.cma-note { margin: 8px 0 0; font-size: 12.5px; color: var(--cma-muted); text-align: center; }
+.cma-note[hidden] { display: none; }
+
+/* ---- техподдержка: сведения об авторе обращения ---- */
+.cma-info {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  background: var(--cma-surface-alt);
+  transform: translateX(16px);
+  opacity: 0;
+  transition: transform 0.18s ease, opacity 0.18s ease;
+}
+.cma-info[hidden] { display: none; }
+.cma-info.is-open { transform: none; opacity: 1; }
+.cma-info-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 12px;
+  background: var(--cma-accent);
+  color: var(--cma-on-accent);
+}
+.cma-info-title { font-size: 16px; font-weight: 600; }
+.cma-info-body { flex: 1; overflow-y: auto; padding: 14px 14px 18px; }
+.cma-info-section {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--cma-border);
+  border-radius: 12px;
+  background: var(--cma-surface);
+}
+.cma-info-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cma-muted);
+}
+.cma-info-count {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--cma-surface-alt);
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.cma-info-who { margin-bottom: 10px; }
+.cma-info-name { font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.cma-info-sub { margin-top: 2px; font-size: 13px; color: var(--cma-muted); }
+.cma-info-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.cma-info-fields {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 12px;
+  margin: 0;
+  font-size: 13px;
+}
+.cma-info-fields dt { color: var(--cma-muted); }
+.cma-info-fields dd { margin: 0; overflow-wrap: anywhere; }
+.cma-info-link { color: var(--cma-link); text-decoration: none; }
+.cma-info-link:hover { text-decoration: underline; }
+.cma-info-empty { margin: 4px 0; text-align: left; }
+.cma-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--cma-surface-alt);
+  color: var(--cma-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.cma-tag--accent { background: var(--cma-bubble-user); color: var(--cma-emphasis); }
+.cma-tag--danger { background: rgba(199, 35, 51, 0.1); color: var(--cma-danger); }
+.cma-people { margin: 0; padding: 0; list-style: none; }
+.cma-person { padding: 8px 0; border-top: 1px solid var(--cma-border); }
+.cma-person:first-child { padding-top: 0; border-top: none; }
+.cma-person.is-inactive .cma-person-name { color: var(--cma-muted); }
+.cma-person-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cma-person-name { font-size: 13.5px; font-weight: 600; }
+.cma-person-meta { margin-top: 2px; font-size: 12.5px; color: var(--cma-muted); overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  .cma-info-fields { grid-template-columns: 1fr; gap: 0; }
+  .cma-info-fields dd { margin-bottom: 6px; }
+}
+
+/* ---- подтверждение удаления: поверх окна помощника ---- */
+.cma-confirm {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.45);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.cma-confirm[hidden] { display: none; }
+.cma-confirm.is-open { opacity: 1; }
+.cma-confirm-card {
+  width: 100%;
+  max-width: 300px;
+  padding: 18px 18px 16px;
+  border-radius: 14px;
+  background: var(--cma-surface);
+  color: var(--cma-text);
+  box-shadow: var(--cma-shadow);
+  transform: translateY(8px) scale(0.97);
+  transition: transform 0.18s ease;
+}
+.cma-confirm.is-open .cma-confirm-card { transform: none; }
+.cma-confirm-title { margin: 0 0 6px; font-size: 16px; font-weight: 600; }
+.cma-confirm-text { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--cma-muted); }
+.cma-confirm-error { margin: 10px 0 0; font-size: 13px; color: var(--cma-danger); }
+.cma-confirm-error[hidden] { display: none; }
+.cma-confirm-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+.cma-btn {
+  padding: 8px 14px;
+  border: 1px solid var(--cma-border);
+  border-radius: 10px;
+  background: var(--cma-surface);
+  color: var(--cma-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.cma-btn:hover { background: var(--cma-surface-alt); }
+.cma-btn:focus-visible { outline: 2px solid var(--cma-accent); outline-offset: 2px; }
+.cma-btn:disabled { opacity: 0.6; cursor: default; }
+.cma-btn--danger { border-color: var(--cma-danger); background: var(--cma-danger); color: #fff; }
+.cma-btn--danger:hover { border-color: var(--cma-danger); background: var(--cma-danger); filter: brightness(0.92); }
+
+.cma-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 4px 2px;
+  border: none;
+  background: none;
+  color: var(--cma-link);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.cma-back[hidden] { display: none; }
+.cma-back svg { width: 16px; height: 16px; }
+.cma-back:hover { text-decoration: underline; }
+
+/* ---- набор сообщения ---- */
+.cma-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--cma-border);
+  background: var(--cma-surface);
+}
+.cma-foot[hidden] { display: none; }
+
+.cma-composer { display: flex; align-items: flex-end; gap: 8px; }
+.cma-input {
+  flex: 1;
+  min-height: 40px;
+  max-height: 120px;
+  padding: 9px 12px;
+  border: 1px solid var(--cma-border);
+  border-radius: 10px;
+  background: var(--cma-surface);
+  color: var(--cma-text);
+  font: inherit;
+  line-height: 1.45;
+  resize: none;
+  outline: none;
+}
+.cma-input:focus { border-color: var(--cma-accent); }
+.cma-input.cma-shake { animation: cma-shake 0.35s ease; border-color: var(--cma-danger); }
+.cma-send {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: var(--cma-accent);
+  color: var(--cma-on-accent);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.cma-send svg { width: 18px; height: 18px; }
+.cma-send:hover:not(:disabled) { background: var(--cma-accent-strong); }
+.cma-send:disabled { opacity: 0.55; cursor: wait; }
+.cma-send:focus-visible { outline: 2px solid var(--cma-accent); outline-offset: 2px; }
+
+@keyframes cma-pop { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: none; } }
+@keyframes cma-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes cma-shake { 0%, 100% { transform: none; } 25%, 75% { transform: translateX(-4px); } 50% { transform: translateX(4px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cma, .cma-launcher, .cma-msg--bot, .cma-input.cma-shake, .cma-peek.is-shown,
+  .cma-confirm, .cma-confirm-card, .cma-info { animation: none; transition: none; }
+}
+
+/* Телефоны и планшеты: развёрнутое окно — на весь экран */
+@media (max-width: 768px) {
+  .cma.is-expanded {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    border: none;
+    border-radius: 0;
+  }
+}
+
+/* Узкий телефон: окно и так на весь экран — кнопка не нужна */
+@media (max-width: 480px) {
+  .cma-head .cma-expand { display: none; }
+  .cma {
+    inset: 0 !important;
+    width: 100%;
+    height: 100%;
+    border: none;
+    border-radius: 0;
+  }
+  .cma-launcher {
+    right: 16px;
+    bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+    width: 52px;
+    height: 52px;
+  }
+  .cma-peek {
+    right: 24px;
+    bottom: calc(150px + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 48px);
+  }
+  .cma-foot { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+}
