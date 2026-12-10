@@ -105,6 +105,23 @@ class User(db.Model, UserMixin):
             self.roles = [r for r in self.roles if r.code != 'reader']
 
     @property
+    def is_support(self):
+        """Техподдержка: видит и ведёт все обращения в виртуальном
+        помощнике своего приложения (common_models.assistant)."""
+        return any(r.code == 'support' for r in self.roles)
+
+    @is_support.setter
+    def is_support(self, value):
+        role = Role.query.filter_by(code='support').first()
+        if not role:
+            return
+        if value:
+            if role not in self.roles:
+                self.roles.append(role)
+        else:
+            self.roles = [r for r in self.roles if r.code != 'support']
+
+    @property
     def has_auditor_access(self):
         return bool(self.organization and (
             self.organization.is_coordinator or self.organization.is_region_management
@@ -352,10 +369,18 @@ class Ticket(db.Model):
     user = db.relationship('User', foreign_keys=[user_id], passive_deletes=True)
 
 class DirUnit(db.Model):
+    """Единицы измерения — общий справочник: продукция (erespondentN),
+    направления и показатели (enPlans). Прежняя таблица units слита сюда
+    (миграция d1e2f3a4b5c6)."""
     __tablename__ = 'DirUnit'
     IdUnit = db.Column(db.Integer, primary_key=True)
     CodeUnit = db.Column(db.String(400))
     NameUnit = db.Column(db.String(400))
+
+    @property
+    def name(self):
+        """Совместимость с прежним Unit.name (шаблоны и экспорт enPlans)."""
+        return self.NameUnit
 
     def __repr__(self):
         return str(self.CodeUnit)
@@ -584,17 +609,12 @@ class PlanTicket(db.Model):
     approval_path_id = db.Column(db.Integer, db.ForeignKey('plan_approval_paths.id'), nullable=True)
     approval_path = db.relationship("PlanApprovalPath", foreign_keys=[approval_path_id])
 
-class Unit(db.Model):
-    __tablename__ = 'units'
-    id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(400), unique=True, nullable=False)
-
 class Direction(db.Model):
     __tablename__ = 'directions'
     id = db.Column(db.Integer, primary_key=True)
     code = db.Column(db.String(400))
     name = db.Column(db.String(400))
-    id_unit = db.Column(db.Integer, db.ForeignKey('units.id'))
+    id_unit = db.Column(db.Integer, db.ForeignKey('DirUnit.IdUnit'))
     
     DateStart = db.Column(db.DateTime, default=current_utc_time)
     DateEnd = db.Column(db.DateTime)
@@ -602,7 +622,7 @@ class Direction(db.Model):
     is_econom = db.Column(db.Boolean)
     is_increase = db.Column(db.Boolean)
     
-    unit = db.relationship('Unit', backref='directions', foreign_keys=[id_unit])
+    unit = db.relationship('DirUnit', backref='directions', foreign_keys=[id_unit])
 
 class Event(db.Model):
     __tablename__ = 'events'
@@ -676,7 +696,7 @@ class Event(db.Model):
 class Indicator(db.Model):
     __tablename__ = 'indicators'
     id = db.Column(db.Integer, primary_key=True)
-    id_unit = db.Column(db.Integer, db.ForeignKey('units.id'), nullable=False)
+    id_unit = db.Column(db.Integer, db.ForeignKey('DirUnit.IdUnit'), nullable=False)
     code = db.Column(db.String(400))
     name = db.Column(db.String(400))
     CoeffToTut = db.Column(Numeric(scale=3))
@@ -694,7 +714,7 @@ class Indicator(db.Model):
 
     DateStart = db.Column(db.DateTime, default=None)
     DateEnd = db.Column(db.DateTime, default=None)
-    unit = db.relationship('Unit', backref='indicators')
+    unit = db.relationship('DirUnit', backref='indicators')
     indicators_usage = db.relationship("IndicatorUsage", back_populates="indicator")
 
 class IndicatorUsage(db.Model):

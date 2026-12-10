@@ -1,0 +1,121 @@
+{% extends "eres_admin/base.html" %}
+{% set author = chat.created_by %}
+{% block title %}Обращение №{{ chat.id }} — {{ site.brand }}{% endblock %}
+{% block crumbs %}<a class="ea-crumbs" href="{{ url_for('cm_assistant_admin.list_view') }}">{{ icon('chevron', 'ea-icon ea-crumbs-back') }}Обращения в поддержку</a>{% endblock %}
+{% block page_title %}{{ author_name }}{% endblock %}
+
+{% block content %}
+  <div class="ea-edit">
+    <section class="ea-card ea-chat">
+      <header class="ea-card-head"><h2 class="ea-card-title">Переписка</h2><span class="ea-muted">{{ topic.title }} · обращение №{{ chat.id }}</span></header>
+      <div class="ea-thread" id="eaThread">
+        {% for m in messages %}
+          <div class="ea-msg {{ 'ea-msg--user' if m.is_user else 'ea-msg--admin' }}" data-message-id="{{ m.id }}">
+            <div class="ea-msg-bubble">{{ m.content }}</div>
+            <div class="ea-msg-time">{{ m.created_at.strftime('%d.%m.%Y %H:%M') if m.created_at else '' }}</div>
+          </div>
+        {% else %}
+          <p class="ea-empty-line" data-ea-thread-empty>Сообщений пока нет.</p>
+        {% endfor %}
+      </div>
+      <form class="ea-composer" id="eaReplyForm" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+        <textarea class="ea-input" id="content" name="content" rows="2" required aria-label="Ответ пользователю"
+                  placeholder="Ответ пользователю. Enter — отправить, Shift+Enter — новая строка" autofocus></textarea>
+        <button type="submit" class="ea-btn ea-btn--primary">{{ icon('message') }}<span>Отправить</span></button>
+      </form>
+    </section>
+
+    <aside class="ea-edit-side">
+      <section class="ea-card">
+        <header class="ea-card-head"><h2 class="ea-card-title">Пользователь</h2></header>
+        <dl class="ea-meta">
+          <div><dt>ФИО</dt><dd>{{ author_name }}</dd></div>
+          {% if author and author.email %}<div><dt>Email</dt><dd>{{ author.email }}</dd></div>{% endif %}
+          {% if author and author.organization is defined and author.organization %}<div><dt>Организация</dt><dd>{{ author.organization.full_name }}</dd></div>{% endif %}
+        </dl>
+        {% if author %}
+          <div class="ea-side-actions">
+            <a class="ea-btn ea-btn--ghost ea-btn--block" href="{{ url_for('eres_admin.edit_view', key='user', pk=author.id) }}">{{ icon('user') }}<span>Открыть учётную запись</span></a>
+          </div>
+        {% endif %}
+      </section>
+    </aside>
+  </div>
+
+  <script>
+    (function () {
+      var thread = document.getElementById('eaThread');
+      var form = document.getElementById('eaReplyForm');
+      var textarea = document.getElementById('content');
+      var csrfInput = form.querySelector('input[name="csrf_token"]');
+      var csrfToken = csrfInput ? csrfInput.value : '';
+      var messagesUrl = {{ url_for('cm_assistant.messages', chat_id=chat.id)|tojson }};
+      var seen = {};
+      thread.querySelectorAll('[data-message-id]').forEach(function (el) { seen[el.dataset.messageId] = true; });
+
+      function scrollDown() { thread.scrollTop = thread.scrollHeight; }
+      scrollDown();
+
+      function render(m, animate) {
+        if (seen[m.id]) return;
+        seen[m.id] = true;
+        var empty = thread.querySelector('[data-ea-thread-empty]');
+        if (empty) empty.remove();
+        var wrap = document.createElement('div');
+        wrap.className = 'ea-msg ' + (m.is_user ? 'ea-msg--user' : 'ea-msg--admin') + (animate ? ' ea-msg--new' : '');
+        wrap.dataset.messageId = m.id;
+        var bubble = document.createElement('div');
+        bubble.className = 'ea-msg-bubble';
+        bubble.textContent = m.content;
+        wrap.appendChild(bubble);
+        if (m.created_at) {
+          var time = document.createElement('div');
+          time.className = 'ea-msg-time';
+          time.textContent = new Date(m.created_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+          wrap.appendChild(time);
+        }
+        thread.appendChild(wrap);
+        scrollDown();
+      }
+
+      async function poll() {
+        try {
+          var r = await fetch(messagesUrl, { credentials: 'same-origin' });
+          if (!r.ok) return;
+          (await r.json()).forEach(function (m) { render(m, true); });
+        } catch (e) {}
+      }
+      var timer = setInterval(poll, 3000);
+      window.addEventListener('beforeunload', function () { clearInterval(timer); });
+
+      async function send() {
+        var content = textarea.value.trim();
+        if (!content) return;
+        textarea.value = '';
+        textarea.disabled = true;
+        try {
+          var r = await fetch(form.action || window.location.href, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': csrfToken },
+            body: new URLSearchParams({ content: content, csrf_token: csrfToken })
+          });
+          var data = await r.json();
+          if (data.success && data.message) render(data.message, true);
+          else { textarea.value = content; window.EA.toast(data.error || 'Ответ не отправлен. Попробуйте ещё раз.', 'error'); }
+        } catch (e) {
+          textarea.value = content;
+          window.EA.toast('Нет связи с сервером. Ответ не отправлен.', 'error');
+        } finally {
+          textarea.disabled = false;
+          textarea.focus();
+        }
+      }
+      form.addEventListener('submit', function (e) { e.preventDefault(); send(); });
+      textarea.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+      });
+    })();
+  </script>
+{% endblock %}

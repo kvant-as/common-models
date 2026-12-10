@@ -1,0 +1,163 @@
+<link rel="stylesheet" href="{{ url_for('cm_assistant.static', filename='assistant.css') }}">
+
+<section class="cma" id="cmAssistant" hidden
+         aria-label="Виртуальный помощник"
+         data-api="{{ cma_api }}"
+         data-authed="{{ 'true' if current_user.is_authenticated else 'false' }}"
+         data-agent="{{ 'true' if cma_agent else 'false' }}">
+  <header class="cma-head">
+    <button type="button" class="cma-icon-btn" data-cma-tolist hidden aria-label="К списку чатов" title="К списку чатов">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="cma-head-text">
+      <span class="cma-title" data-cma-title>Виртуальный помощник</span>
+      <span class="cma-status"><span class="cma-status-dot" aria-hidden="true"></span>Онлайн-консультант</span>
+    </div>
+    {% if cma_agent %}
+    <button type="button" class="cma-icon-btn" data-cma-userinfo hidden aria-label="Сведения о пользователе" title="Сведения о пользователе">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.6" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c.8-3.6 3.6-5.6 7-5.6s6.2 2 7 5.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+    {% endif %}
+    <button type="button" class="cma-icon-btn" data-cma-delete hidden aria-label="Удалить чат" title="Удалить чат">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button type="button" class="cma-icon-btn cma-expand" data-cma-expand aria-pressed="false" aria-label="Развернуть" title="Развернуть">
+      <svg class="cma-ico-expand" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg class="cma-ico-collapse" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button type="button" class="cma-icon-btn" data-cma-close aria-label="Свернуть помощника" title="Свернуть">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 6L6 18M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+
+  <div class="cma-body" data-cma-scroll>
+    {% if not current_user.is_authenticated %}
+      <div class="cma-msg cma-msg--bot">
+        <div class="cma-bubble">Чтобы написать в поддержку, <a href="{{ cma_login_url }}">войдите в систему</a>.</div>
+      </div>
+    {% else %}
+      {# ---- список чатов ---- #}
+      <div class="cma-page" data-cma-page="chats" hidden>
+        <div class="cma-chats-head">
+          <span class="cma-chats-title">{{ 'Все обращения' if cma_agent else 'Ваши обращения' }}</span>
+          <span class="cma-chats-count" data-cma-count></span>
+        </div>
+        <ul class="cma-chats" data-cma-chats></ul>
+        {% if cma_agent %}
+          <p class="cma-note" data-cma-empty hidden>Обращений пока нет.</p>
+        {% else %}
+          <button type="button" class="cma-topic cma-new" data-cma-new>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            Новый чат
+          </button>
+          <p class="cma-note" data-cma-limit hidden></p>
+        {% endif %}
+      </div>
+
+      {# ---- выбор темы нового чата ---- #}
+      <div class="cma-page" data-cma-page="topics" hidden>
+        <div class="cma-msg cma-msg--bot">
+          <div class="cma-bubble">
+            Добрый день! Выберите тему вопроса:
+            {% if cma_topics|length > 1 %}
+            <ul class="cma-hints">
+              {% for t in cma_topics %}<li><strong>{{ t.title }}</strong>{% if t.hint %} — {{ t.hint }}{% endif %}</li>{% endfor %}
+            </ul>
+            {% endif %}
+          </div>
+        </div>
+        <div class="cma-topics">
+          {% for t in cma_topics %}
+            <button type="button" class="cma-topic" data-cma-topic="{{ t.key }}"
+                    {% if not t.enabled %}disabled title="Временно недоступно"{% endif %}>{{ t.title }}</button>
+          {% endfor %}
+        </div>
+      </div>
+
+      {# ---- переписка ---- #}
+      <div class="cma-page" data-cma-page="chat" hidden>
+        <div class="cma-msg cma-msg--bot" data-cma-help hidden>
+          <div class="cma-bubble">
+            <div class="cma-text" data-cma-help-text></div>
+            <a class="cma-help-link" data-cma-help-link href="#">
+              Подробнее в FAQ
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+          </div>
+        </div>
+        <div class="cma-msg cma-msg--bot">
+          <div class="cma-bubble" data-cma-greeting></div>
+        </div>
+        <button type="button" class="cma-back" data-cma-back>
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Выбрать другую тему
+        </button>
+        <div class="cma-list" data-cma-list aria-live="polite"></div>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if current_user.is_authenticated %}
+  <footer class="cma-foot" data-cma-foot hidden>
+    <form class="cma-composer" data-cma-form>
+      <textarea class="cma-input" data-cma-input rows="1" maxlength="{{ cma_max_length }}"
+                placeholder="Введите сообщение…" aria-label="Сообщение"></textarea>
+      <button type="submit" class="cma-send" data-cma-send aria-label="Отправить">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" fill="currentColor"/></svg>
+      </button>
+    </form>
+  </footer>
+
+  {% if cma_agent %}
+  {# техподдержка: сведения об авторе обращения — поверх переписки #}
+  <div class="cma-info" data-cma-info hidden role="dialog" aria-modal="true" aria-labelledby="cmaInfoTitle">
+    <div class="cma-info-head">
+      <button type="button" class="cma-icon-btn" data-cma-info-close aria-label="Вернуться к переписке" title="Вернуться к переписке">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <span class="cma-info-title" id="cmaInfoTitle">Сведения о пользователе</span>
+    </div>
+    <div class="cma-info-body" data-cma-info-body></div>
+  </div>
+  {% endif %}
+
+  {# подтверждение удаления — поверх окна помощника #}
+  <div class="cma-confirm" data-cma-confirm hidden>
+    <div class="cma-confirm-card" role="alertdialog" aria-modal="true"
+         aria-labelledby="cmaConfirmTitle" aria-describedby="cmaConfirmText">
+      <p class="cma-confirm-title" id="cmaConfirmTitle">Удалить чат?</p>
+      <p class="cma-confirm-text" id="cmaConfirmText" data-cma-confirm-text>Переписка будет удалена без возможности восстановления.</p>
+      <p class="cma-confirm-error" data-cma-confirm-error role="alert" hidden></p>
+      <div class="cma-confirm-actions">
+        <button type="button" class="cma-btn" data-cma-confirm-cancel>Отмена</button>
+        <button type="button" class="cma-btn cma-btn--danger" data-cma-confirm-ok>Удалить</button>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</section>
+
+{% if current_user.is_authenticated %}
+<button type="button" class="cma-launcher" data-cma-open aria-label="Открыть чат поддержки" title="Чат поддержки">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M4 13.5V12a8 8 0 0 1 16 0v1.5"/>
+    <rect x="2.5" y="13" width="4.5" height="6" rx="1.6"/>
+    <rect x="17" y="13" width="4.5" height="6" rx="1.6"/>
+    <path d="M19.25 19v.4a2.6 2.6 0 0 1-2.6 2.6H13.5"/>
+  </svg>
+  <span class="cma-launcher-dot" aria-hidden="true"></span>
+</button>
+{# Новое сообщение, пока окно свёрнуто: пузырь над кнопкой #}
+<div class="cma-peek" data-cma-peek hidden role="status" aria-live="polite">
+  <button type="button" class="cma-peek-body" data-cma-peek-open>
+    <span class="cma-peek-title" data-cma-peek-title></span>
+    <span class="cma-peek-text" data-cma-peek-text></span><span class="cma-peek-time" data-cma-peek-time></span>
+  </button>
+  <button type="button" class="cma-peek-close" data-cma-peek-close aria-label="Скрыть уведомление" title="Скрыть">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M17 7L7 17M7 7l10 10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+  </button>
+</div>
+{% endif %}
+
+<script type="application/json" id="cmAssistantTopics">{{ cma_topics|tojson }}</script>
+<script src="{{ url_for('cm_assistant.static', filename='assistant.js') }}" defer></script>

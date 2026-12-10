@@ -1,0 +1,25 @@
+{% extends "eres_admin/base.html" %}
+{% block title %}Обращения в поддержку — {{ site.brand }}{% endblock %}
+{% block crumbs %}<span class="ea-crumbs">Вспомогательные</span>{% endblock %}
+{% block page_title %}Обращения в поддержку{% endblock %}
+{% block page_actions %}<span class="ea-total">Всего: {{ rows|length }}</span>{% endblock %}
+
+{% block content %}
+  <section class="ea-card">
+    {% if rows %}
+      <div class="ea-list">
+        {% for row in rows %}
+          <a class="ea-list-row" href="{{ row.url }}">
+            <span class="ea-list-main">
+              <span class="ea-list-title">{{ row.title }}</span>
+              {% if row.subtitle %}<span class="ea-list-sub">{{ row.subtitle }}</span>{% endif %}
+            </span>
+            {% if row.meta %}<span class="ea-list-meta">{{ row.meta }}</span>{% endif %}
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="ea-empty">{{ icon('message') }}<p>Обращений пока нет. Они появятся, когда пользователь напишет в виртуальный помощник.</p></div>
+    {% endif %}
+  </section>
+{% endblock %}
