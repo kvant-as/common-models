@@ -9,14 +9,11 @@ from .models import (
     db, UserMixin,
 
     User, Application, UserAppActivity, UserAppDailyActivity, Organization, Region, Ministry,
-    Message, Report, Version_report, Ticket,
-    DirUnit, DirProduct, Sections, News,
-
-    Notification, PlanApprovalPath, PlanColumnConfig, PlanExecutor, Plan,
-    PlanTicket, Direction, Event, Indicator, IndicatorUsage,
-    StatPlan, StatPlanValue, ChatMessage, Chat,
+    DirUnit, News, Notification, ChatMessage, Chat,
     Role, user_roles, Department,
 )
+# Модели отчётов (erespondentN) и планов (enPlans) живут в самих приложениях —
+# website/models.py; здесь только общие.
 from .activity import touch_user_activity, get_app_last_active, count_online
 from .applications import get_current_application, get_current_application_id
 from .validators import validate_okpo, validate_ynp
@@ -30,12 +27,7 @@ __all__ = [
     'db', 'UserMixin',
 
     'User', 'Application', 'UserAppActivity', 'UserAppDailyActivity', 'Organization', 'Region', 'Ministry',
-    'Message', 'Report', 'Version_report', 'Ticket',
-    'DirUnit', 'DirProduct', 'Sections', 'News',
-
-    'Notification', 'PlanApprovalPath', 'PlanColumnConfig', 'PlanExecutor', 'Plan',
-    'PlanTicket', 'Direction', 'Event', 'Indicator', 'IndicatorUsage',
-    'StatPlan', 'StatPlanValue', 'ChatMessage', 'Chat',
+    'DirUnit', 'News', 'Notification', 'ChatMessage', 'Chat',
     'Role', 'user_roles', 'Department',
 
     'touch_user_activity', 'get_app_last_active', 'count_online',

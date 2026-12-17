@@ -110,36 +110,48 @@ password-masked `SQLALCHEMY_DATABASE_URI`.
 
 ## Database migrations
 
-Both apps share one database, so there is one Alembic history and it lives here,
-in `common_models/migrations/`. Each app points Flask-Migrate at it:
+One PostgreSQL database, one schema per part, one Alembic history per schema:
+
+| Schema | Tables | History | Version table |
+|---|---|---|---|
+| `core` | users, roles, organizations, regions, ministries, news, `DirUnit`, chat, notifications, activity | `common_models/migrations_core/` | `core.alembic_version` |
+| `eresp` | erespondentN models (`website/models.py`) | `erespondentN/migrations/` | `eresp.alembic_version` |
+| `enplans` | enPlans models (`website/models.py`) | `enPlans/migrations/` | `enplans.alembic_version` |
+
+Models declare their schema (`__table_args__ = {'schema': 'core'}`) and use
+schema-qualified foreign keys (`db.ForeignKey('core.user.id')`). Relations from
+shared models to app tables (`user.reports`, `user.plans`, …) are declared in the
+app models via `backref`. Each history only sees the tables of its own schema.
+
+The app wires it up with `common_models.migrating`:
 
 ```python
-from importlib.resources import files
-migrate.init_app(app, db,
-                 directory=str(files("common_models") / "migrations"),
-                 render_as_batch=True)
+from common_models.migrating import init_migrations
+init_migrations(app, db, migrate, schema="eresp",
+                directory=os.path.join(app.root_path, "..", "migrations"))
 ```
 
-Neither app calls `db.create_all()` any more — the schema is created and
-evolved only through migrations.
-
 ```
-# bootstrap a fresh database (from either app dir, with its venv + .env):
-FLASK_APP=main.py flask db upgrade
-
-# after changing models in common_models (run from ONE app only):
-FLASK_APP=main.py flask db migrate -m "what changed"
-FLASK_APP=main.py flask db upgrade
+flask upgrade-all                      # deploy: core first, then the app schema
+flask core-db migrate -m "..."         # after changing a shared model (from ONE app)
+flask core-db upgrade | current | check | history | downgrade | stamp
+flask db migrate -m "..."              # after changing an app model
+flask db upgrade | current | check | ...
 ```
 
-`flask db migrate` writes the new revision into this package, so keep
-`common-models` installed as `pip install -e` while developing. Do not run
-`flask db init` — the scaffold already exists.
+`flask core-db migrate` writes the revision into this package — keep
+`common-models` installed with `pip install -e` while developing. Migrations
+must run as the owner of the tables; if the app itself connects as `app_eresp`
+/ `app_enplans`, override the user for the command (`postrgeuser=… flask upgrade-all`).
 
-If the shared database was previously built by `db.create_all()` (no
-`alembic_version` table), stamp it once before the first upgrade:
-`flask db stamp 9c35ff2f0fb4` (the pre-existing baseline), then
-`flask db upgrade`.
+A new app gets its own schema: models with `{'schema': '<app>'}`, a
+`migrations/` folder whose `env.py` calls `run_env('<app>')`, and
+`init_migrations(..., schema='<app>')`.
+
+The old single history (43 revisions, last `d1e2f3a4b5c6`) is kept for
+reference in `common_models/migrations_legacy/`. A database still on it is moved
+to schemas with `python -m common_models.tools.move_to_schemas` — see
+`docs/db-split-plan.md`.
 
 ## Admin
 
