@@ -159,7 +159,7 @@ def _resolve_log_path(app):
     directory = Path(log_dir)
     if not directory.is_absolute():
         # project root == parent of the package folder (``website/``)
-        directory = Path(app.root_path).parent / directory
+        directory = (Path(app.root_path).parent / directory).resolve()
 
     directory.mkdir(parents=True, exist_ok=True)
     return directory / log_file
