@@ -40,6 +40,7 @@
   justify-content: center;
   width: 48px;
   height: 48px;
+  min-height: 0;
   padding: 0;
   border: none;
   border-radius: 50%;
@@ -52,8 +53,7 @@
 }
 .cma-launcher[hidden] { display: none; }
 .cma-launcher svg { width: 25px; height: 25px; }
-.cma-launcher:hover { background: var(--cma-accent-strong); transform: translateY(-2px); }
-.cma-launcher:active { transform: none; }
+.cma-launcher:hover { background: var(--cma-accent-strong); }
 .cma-launcher:focus-visible { outline: 3px solid var(--cma-accent); outline-offset: 3px; }
 .cma-launcher-dot {
   position: absolute;
