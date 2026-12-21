@@ -21,9 +21,10 @@ where = ["src"]
 [tool.setuptools.package-data]
 common_models = [
     "templates/**/*.html",
-    "migrations/*",
-    "migrations/**/*",
+    "migrations_core/*",
+    "migrations_core/**/*",
     "session_ui_assets/**/*",
     "forms_ui_assets/**/*",
+    "assistant_assets/**/*",
     "static_assets/**/*",
 ]
