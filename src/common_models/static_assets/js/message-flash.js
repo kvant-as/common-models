@@ -151,8 +151,10 @@ const messageFlash = (function () {
             delete autoRemoveTimers[key];
         });
 
+        // _showMessage вставляет карточку в начало, поэтому идём от старых к
+        // новым — самое новое окажется сверху. Сам messages остаётся «новые первыми».
         messages.sort((a, b) => b.createdAt - a.createdAt);
-        messages.forEach(msg => _showMessage(msg));
+        [...messages].reverse().forEach(msg => _showMessage(msg));
     }
 
     // Сколько карточек позади самой новой ещё выглядывают из-под неё —
