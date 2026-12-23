@@ -22,6 +22,7 @@ pip install -e ../common-models
 | `activity` | `touch_user_activity` — when a user was last active in each app |
 | `assistant` | support chat widget (virtual assistant) |
 | `mailer` | email send queue (`get_email_queue`) |
+| `email_notices` | which emails an organization receives, daily digest items |
 | `logs` | `setup_logging(app)` |
 | `egr` | organization data from the EGR register by UNP |
 
