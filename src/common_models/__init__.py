@@ -10,7 +10,7 @@ from .models import (
 
     User, Application, UserAppActivity, UserAppDailyActivity, Organization, Region, Ministry,
     DirUnit, News, Notification, ChatMessage, Chat,
-    Role, user_roles, Department,
+    Role, user_roles, Department, EmailNoticeSetting, EmailDigestItem,
 )
 # Модели отчётов (erespondentN) и планов (enPlans) живут в самих приложениях —
 # website/models.py; здесь только общие.
@@ -28,7 +28,7 @@ __all__ = [
 
     'User', 'Application', 'UserAppActivity', 'UserAppDailyActivity', 'Organization', 'Region', 'Ministry',
     'DirUnit', 'News', 'Notification', 'ChatMessage', 'Chat',
-    'Role', 'user_roles', 'Department',
+    'Role', 'user_roles', 'Department', 'EmailNoticeSetting', 'EmailDigestItem',
 
     'touch_user_activity', 'get_app_last_active', 'count_online',
     'get_current_application', 'get_current_application_id',
