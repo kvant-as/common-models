@@ -361,6 +361,45 @@ class Notification(db.Model):
     user = db.relationship('User', back_populates='notifications')
 
 
+class EmailNoticeSetting(db.Model):
+    """Какие письма приложения получает организация. Строка есть, только если
+    настройку меняли: без неё действует значение по умолчанию из приложения
+    (см. common_models.email_notices). Коды писем у каждого приложения свои."""
+    __tablename__ = 'email_notice_settings'
+    __table_args__ = (
+        db.UniqueConstraint('organization_id', 'application_id', 'code', name='uq_email_notice_org_app_code'),
+        db.CheckConstraint("mode IN ('on', 'daily', 'off')", name='ck_email_notice_settings_mode'),
+        {'schema': 'core'},
+    )
+    id = db.Column(db.Integer, primary_key=True)
+    organization_id = db.Column(db.Integer, db.ForeignKey('core.organization.id', ondelete='CASCADE'), nullable=False)
+    application_id = db.Column(db.Integer, db.ForeignKey('core.applications.id', ondelete='CASCADE'), nullable=False)
+    code = db.Column(db.String(50), nullable=False)
+    # on — сразу, daily — одним письмом раз в день, off — не присылать
+    mode = db.Column(db.String(10), nullable=False)
+    updated_at = db.Column(db.DateTime, nullable=False, default=current_utc_time, onupdate=current_utc_time)
+    updated_by_id = db.Column(db.Integer, db.ForeignKey('core.user.id', ondelete='SET NULL'), nullable=True)
+
+
+class EmailDigestItem(db.Model):
+    """Строка будущего общего письма (режим daily): копится здесь и
+    удаляется, когда письмо ушло."""
+    __tablename__ = 'email_digest_items'
+    __table_args__ = (
+        db.Index('ix_email_digest_items_app_created', 'application_id', 'created_at'),
+        {'schema': 'core'},
+    )
+    id = db.Column(db.Integer, primary_key=True)
+    organization_id = db.Column(db.Integer, db.ForeignKey('core.organization.id', ondelete='CASCADE'), nullable=False)
+    application_id = db.Column(db.Integer, db.ForeignKey('core.applications.id', ondelete='CASCADE'), nullable=False)
+    code = db.Column(db.String(50), nullable=False)
+    text = db.Column(db.String(500), nullable=False)
+    url = db.Column(db.String(500), nullable=True)
+    # К чему относится строка (например, plan:30) — чтобы убрать её при отмене.
+    ref = db.Column(db.String(100), nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=current_utc_time)
+
+
 class ChatMessage(db.Model):
     __tablename__ = 'chat_messages'
     __table_args__ = (

@@ -164,8 +164,8 @@
 
 @media (max-width: 768px) {
   #flash-container {
-    top: auto;
-    bottom: 90px;
+    top: 70px;
+    bottom: auto;
     left: 16px;
     right: 16px;
     transform: none;
